@@ -216,3 +216,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Voice samples contain personal info; keep out of the repo
+notesmith/config/voice_samples/*.md

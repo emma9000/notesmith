@@ -1,0 +1,39 @@
+{
+  "version": "0.1",
+  "title": {
+    "max_chars": 20,
+    "source": "Verified by Emma in the app, 2026-10-01"
+  },
+  "total": {
+    "max_chars": 1000,
+    "includes_hashtags": true,
+    "source": "Third-party article (2024-10), not official. Hashtags counted toward the total, confirmed by Emma. Exact counting of '#' and spaces still to be verified in the app."
+  },
+  "hashtags": {
+    "max_count": null,
+    "source": "No count limit (Emma). Tags still count toward the total length."
+  },
+  "soft_word_lists": {
+    "source": "Third-party lists (2025-11), not official platform rules. Warnings only, never blocking. Seed lists, tune against real notes.",
+    "absolute": {
+      "literals": ["第一", "唯一", "100%", "保证", "绝对", "顶级", "万能"],
+      "patterns": ["最(好|佳|强|优|低|高|大|便宜|划算|值得|美|棒)"]
+    },
+    "off_platform": {
+      "literals": ["微信", "私聊", "加v", "加V", "vx", "VX", "链接", "二维码"],
+      "patterns": []
+    },
+    "engagement": {
+      "literals": ["关注必回", "扣1", "求关注"],
+      "patterns": ["评论区[^。!！\\n]{0,6}(告诉我|留言|扣)"]
+    },
+    "medical": {
+      "literals": ["治疗", "疗效", "根治", "治愈", "减肥", "美白"],
+      "patterns": []
+    },
+    "false_ad": {
+      "literals": ["立竿见影", "神器", "奇迹"],
+      "patterns": []
+    }
+  }
+}

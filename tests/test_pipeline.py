@@ -49,11 +49,11 @@ def make_handler(
         if name == "ResearchAgent":
             return j(research or {})
         if name == "StrategistAgent":
-            return "切入角度:傍晚泡森林私汤\n钩子:下班后直接去泡\n要点:预约、价格、时间"
+            return "切入角度:傍晚泡森林私汤\n钩子:下班后直接去泡\n要点:预约、价格、时间\n4. 舍弃:\n- 次要的路线背景\n- 重复的感受"
         if name == "CopyAgent":
             return copy_text
         if name == "MetaAgent":
-            return j({"titles": ["森林私汤泡一次真的值", "这是一个明显超过二十个字的标题候选写法一二三"],
+            return j({"titles": ["森林私汤泡一次真的值", "这是一个明显超过二十个字的标题候选写法一二三", "傍晚泡私汤"],
                       "hashtags": ["温泉", "新西兰"], "cover_text": "傍晚私汤"})
         if name == "CriticAgent":
             if not critic_approves:
@@ -281,3 +281,14 @@ def test_target_length_reaches_writer_critic_and_reviser():
 def test_strategist_is_told_to_choose_and_drop():
     _, _, log = run(make_handler(intake=intake_result()), [SOURCE_MSG])
     assert "舍弃" in dict(log)["StrategistAgent"]
+
+
+def test_first_draft_shows_alternative_titles_and_dropped_content_but_revisions_do_not():
+    handler = make_handler(intake=intake_result())
+    events, state, _ = run(handler, [SOURCE_MSG, "再口语一点"])
+    first = texts(events[0])[-1]
+    assert "【备选标题】" in first and "· 傍晚泡私汤" in first
+    assert "超过二十个字" not in first  # candidates over the limit are not offered
+    assert "【这篇没写进去的内容】" in first and "· 次要的路线背景" in first and "· 重复的感受" in first
+    second = texts(events[1])[-1]
+    assert "【备选标题】" not in second and "【这篇没写进去的内容】" not in second

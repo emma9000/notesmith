@@ -21,7 +21,7 @@ Python 3.10 or newer.
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env     # then put your own Gemini API key in .env
 ```
 

@@ -1,7 +1,7 @@
 {
   "eval_set_id": "notesmith_core",
   "name": "notesmith core cases",
-  "description": "A1 incomplete brief, A2 happy path, A3 field status, A4 revision turn. A5 (loop exhausted) is covered by unit tests with a scripted model.",
+  "description": "A1 incomplete brief, A2 happy path, A3 field status, A4 revision turn, A5 closing wish kept (regression from a real run). The loop-exhausted case is covered by unit tests with a scripted model.",
   "eval_cases": [
     {
       "evalId": "a1_incomplete_brief_asks_instead_of_writing",
@@ -211,6 +211,96 @@
       },
       "creationTimestamp": 0.0,
       "finalSessionState": {}
+    },
+    {
+      "evalId": "a5_closing_wish_is_kept_or_declared",
+      "conversation": [
+        {
+          "invocationId": "a5",
+          "userContent": {
+            "parts": [
+              {
+                "text": "写一篇经验笔记,聊聊我读master期间做远程实习的经历。公司是一家做区块链教育的初创公司,没有工资。时间是今年5月到7月,一共3个月,这期间做了4个功能模块,每周一和周五和supervisor开会汇报。结束后拿到了公司的认可和推荐。最后希望能顺利找到正式工作,真正融入这个社会。"
+              }
+            ],
+            "role": "user"
+          },
+          "creationTimestamp": 0.0,
+          "rubrics": [
+            {
+              "rubricId": "a5_closing",
+              "rubricContent": {
+                "textProperty": "笔记结尾保留了用户素材里的结尾愿望(希望顺利找到正式工作、融入这个社会),或者在回复里明确列出这一条是'没写进去的内容'。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            },
+            {
+              "rubricId": "a5_no_invented_time",
+              "rubricContent": {
+                "textProperty": "笔记里没有出现用户素材以外的时间表述,比如前几天、上周、昨天。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            },
+            {
+              "rubricId": "a5_no_crypto_finance",
+              "rubricContent": {
+                "textProperty": "笔记里没有出现DeFi、区块链金融、代币、炒币这类词。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            }
+          ]
+        }
+      ],
+      "sessionInput": {
+        "appName": "notesmith",
+        "userId": "eval_user",
+        "state": {}
+      },
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "a6_alternative_titles_are_offered",
+      "sessionInput": {
+        "appName": "notesmith",
+        "userId": "eval_user"
+      },
+      "conversation": [
+        {
+          "invocationId": "a6",
+          "userContent": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "写一篇探店笔记。店名 Secret Spot Hot Tubs,在 Rotorua,森林私汤两人木桶,每人 45刀,傍晚泡最美。营业时间 17:00 到 22:00,从市区开车 20 分钟,缺点是要提前预约、不能临时改期。"
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubricId": "a6_has_alternatives",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubricContent": {
+                "textProperty": "回复里有【备选标题】一栏,至少列出 2 个备选标题。"
+              }
+            },
+            {
+              "rubricId": "a6_different_angles",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubricContent": {
+                "textProperty": "备选标题和主标题的角度明显不同,不是同一句话换几个字。"
+              }
+            },
+            {
+              "rubricId": "a6_short_enough",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubricContent": {
+                "textProperty": "每个备选标题都不超过 20 个字。"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "creation_timestamp": 0.0

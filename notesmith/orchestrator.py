@@ -13,7 +13,14 @@ from google.adk.agents.invocation_context import InvocationContext
 from google.adk.events import Event, EventActions
 from google.genai import types
 
-from notesmith.assemble import AI_DISCLOSURE, assemble_note, render_final_text
+from notesmith.assemble import (
+    AI_DISCLOSURE,
+    TITLE_MAX,
+    assemble_note,
+    extract_dropped,
+    render_final_text,
+)
+from notesmith.tools.format_check import count_chars
 from notesmith.brief import (
     apply_research,
     assess_brief,
@@ -82,8 +89,21 @@ class FinalizerAgent(BaseAgent):
                 "没有找到风格样本(notesmith/config/voice_samples/),"
                 "这篇没有参考你以前的写法。"
             )
+        # Show the choices the pipeline made, on the first draft only: the other
+        # title candidates and what the strategist left out. Later turns are revisions.
+        alt_titles: list[str] = []
+        dropped: list[str] = []
+        if not state.get("final_note"):
+            meta = coerce_brief(state.get("meta_draft"))
+            for t in meta.get("titles", []):
+                t = str(t).strip()
+                if t and t != note["title"] and t not in alt_titles and count_chars(t) <= TITLE_MAX:
+                    alt_titles.append(t)
+            dropped = extract_dropped(str(state.get("pillars") or ""))
         final = {
             **output,
+            "alt_titles": alt_titles,
+            "dropped": dropped,
             "cover_text": str(state.get("cover_text") or ""),
             "ai_disclosure_note": AI_DISCLOSURE,
             "reply_to_user": str(state.get("pending_reply") or ""),

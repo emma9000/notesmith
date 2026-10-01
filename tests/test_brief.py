@@ -143,3 +143,11 @@ def test_follow_up_question_uses_a_different_intro():
     brief["fields"]["数据"]["status"] = "missing"
     assessment = {**assess_brief(brief, asked_optional=True), "ask_optional": True, "again": True}
     assert "还剩下面这几项" in build_question(assessment)
+
+
+def test_length_hint_per_type_and_fallback():
+    from notesmith.brief import length_hint
+
+    assert length_hint("经验") == "450 到 650"
+    assert length_hint("探店") == "350 到 550"
+    assert length_hint("不存在") == length_hint("经验")

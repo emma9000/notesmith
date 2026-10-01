@@ -39,6 +39,15 @@ def describe_note_types(note_types: dict[str, dict[str, Any]] | None = None) -> 
     return "\n".join(lines)
 
 
+def length_hint(note_type: str, note_types: dict[str, dict[str, Any]] | None = None) -> str:
+    """Target body length for the prompts, for example "450 到 650"."""
+    note_types = note_types or load_note_types()
+    low, high = note_types.get(note_type, note_types[DEFAULT_NOTE_TYPE]).get(
+        "target_chars", [400, 700]
+    )
+    return f"{low} 到 {high}"
+
+
 def build_brief(
     intake: dict[str, Any],
     source_text: str,

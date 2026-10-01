@@ -9,7 +9,7 @@ SOURCE_MSG = (
 )
 
 PLACEHOLDER = re.compile(
-    r"\{(brief_text|source_text|pillars|voice_samples|note|critique|user_feedback|research_request)\}"
+    r"\{(brief_text|source_text|pillars|voice_samples|note|critique|user_feedback|research_request|length_hint)\}"
 )
 
 GOOD_NOTE = {"title": "森林私汤泡一次", "body": "每人45刀,傍晚泡最美,记得提前预约。", "hashtags": ["温泉", "新西兰"]}
@@ -265,3 +265,19 @@ def test_missing_style_samples_are_reported(monkeypatch):
     monkeypatch.setattr("notesmith.orchestrator.load_voice_samples", lambda note_type: "--- 样本 ---")
     events, _, _ = run(make_handler(intake=intake_result()), [SOURCE_MSG])
     assert "没有找到风格样本" not in texts(events[0])[-1]
+
+
+def test_target_length_reaches_writer_critic_and_reviser():
+    handler = make_handler(intake=intake_result(), critic_approves=False)
+    _, state, log = run(handler, [SOURCE_MSG])
+    systems = {}
+    for name, system in log:
+        systems.setdefault(name, system)
+    for agent in ("CopyAgent", "CriticAgent", "LoopReviserAgent"):
+        assert "350 到 550" in systems[agent], agent  # 探店 range
+    assert state["length_hint"] == "350 到 550"
+
+
+def test_strategist_is_told_to_choose_and_drop():
+    _, _, log = run(make_handler(intake=intake_result()), [SOURCE_MSG])
+    assert "舍弃" in dict(log)["StrategistAgent"]

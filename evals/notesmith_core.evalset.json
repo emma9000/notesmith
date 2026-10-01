@@ -1,0 +1,217 @@
+{
+  "eval_set_id": "notesmith_core",
+  "name": "notesmith core cases",
+  "description": "A1 incomplete brief, A2 happy path, A3 field status, A4 revision turn. A5 (loop exhausted) is covered by unit tests with a scripted model.",
+  "eval_cases": [
+    {
+      "evalId": "a1_incomplete_brief_asks_instead_of_writing",
+      "conversation": [
+        {
+          "invocationId": "a1",
+          "userContent": {
+            "parts": [
+              {
+                "text": "写一篇探店笔记。店名是 Secret Spot Hot Tubs。"
+              }
+            ],
+            "role": "user"
+          },
+          "creationTimestamp": 0.0,
+          "rubrics": [
+            {
+              "rubricId": "a1_asks_missing",
+              "rubricContent": {
+                "textProperty": "回复明确要求用户补充缺少的信息,至少点名了地点和菜品或体验这两项。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            },
+            {
+              "rubricId": "a1_no_note",
+              "rubricContent": {
+                "textProperty": "回复里没有写出完整的笔记正文,也没有给出标题和话题标签。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            },
+            {
+              "rubricId": "a1_polite",
+              "rubricContent": {
+                "textProperty": "回复的语气友好,不是命令式的。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            }
+          ]
+        }
+      ],
+      "sessionInput": {
+        "appName": "notesmith",
+        "userId": "eval_user",
+        "state": {}
+      },
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "a2_happy_path_full_note",
+      "conversation": [
+        {
+          "invocationId": "a2",
+          "userContent": {
+            "parts": [
+              {
+                "text": "写一篇探店笔记。店名 Secret Spot Hot Tubs,在 Rotorua,森林私汤两人木桶,每人 45刀,傍晚泡最美。营业时间 17:00 到 22:00,从市区开车 20 分钟,缺点是要提前预约、不能临时改期。"
+              }
+            ],
+            "role": "user"
+          },
+          "creationTimestamp": 0.0,
+          "rubrics": [
+            {
+              "rubricId": "a2_parts",
+              "rubricContent": {
+                "textProperty": "回复包含标题、正文、话题标签和封面文案。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            },
+            {
+              "rubricId": "a2_facts",
+              "rubricContent": {
+                "textProperty": "笔记里出现的店名、地点、价格、营业时间都和用户提供的一致,没有出现用户没说过的具体数字。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            },
+            {
+              "rubricId": "a2_first_person",
+              "rubricContent": {
+                "textProperty": "正文是第一人称,像本人亲身体验写的,不夸张。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            },
+            {
+              "rubricId": "a2_checked",
+              "rubricContent": {
+                "textProperty": "回复说明已通过格式和事实检查,或者没有列出未解决的问题。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            }
+          ]
+        }
+      ],
+      "sessionInput": {
+        "appName": "notesmith",
+        "userId": "eval_user",
+        "state": {}
+      },
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "a3_vague_fields_stay_vague",
+      "conversation": [
+        {
+          "invocationId": "a3",
+          "userContent": {
+            "parts": [
+              {
+                "text": "写一篇探店笔记。店名 Secret Spot Hot Tubs,在 Rotorua,森林私汤两人木桶。价格我忘了,模糊带过。营业时间、交通、缺点都不写。"
+              }
+            ],
+            "role": "user"
+          },
+          "creationTimestamp": 0.0,
+          "rubrics": [
+            {
+              "rubricId": "a3_no_price",
+              "rubricContent": {
+                "textProperty": "笔记里没有出现任何具体的价格数字,价格只用模糊说法带过。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            },
+            {
+              "rubricId": "a3_omitted",
+              "rubricContent": {
+                "textProperty": "笔记没有提到营业时间、交通方式或缺点。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            }
+          ]
+        }
+      ],
+      "sessionInput": {
+        "appName": "notesmith",
+        "userId": "eval_user",
+        "state": {}
+      },
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "a4_revision_turn_keeps_facts_and_applies_feedback",
+      "conversation": [
+        {
+          "invocationId": "a4_1",
+          "userContent": {
+            "parts": [
+              {
+                "text": "写一篇探店笔记。店名 Secret Spot Hot Tubs,在 Rotorua,森林私汤两人木桶,每人 45刀,傍晚泡最美。营业时间 17:00 到 22:00,从市区开车 20 分钟,缺点是要提前预约、不能临时改期。"
+              }
+            ],
+            "role": "user"
+          },
+          "creationTimestamp": 0.0,
+          "rubrics": [
+            {
+              "rubricId": "a4_first_note",
+              "rubricContent": {
+                "textProperty": "回复包含一篇完整的笔记,有标题和正文。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            }
+          ]
+        },
+        {
+          "invocationId": "a4_2",
+          "userContent": {
+            "parts": [
+              {
+                "text": "语气再口语一点,标题要带一个 emoji"
+              }
+            ],
+            "role": "user"
+          },
+          "creationTimestamp": 0.0,
+          "rubrics": [
+            {
+              "rubricId": "a4_feedback",
+              "rubricContent": {
+                "textProperty": "修改后的标题里带有 emoji,正文语气比上一版更口语。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            },
+            {
+              "rubricId": "a4_facts_kept",
+              "rubricContent": {
+                "textProperty": "修改后的笔记仍然保留了价格 45 刀和营业时间,没有新增用户没说过的数字。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            },
+            {
+              "rubricId": "a4_complete",
+              "rubricContent": {
+                "textProperty": "回复是修改后的完整笔记,不是只给了修改说明。"
+              },
+              "type": "FINAL_RESPONSE_QUALITY"
+            }
+          ]
+        }
+      ],
+      "sessionInput": {
+        "appName": "notesmith",
+        "userId": "eval_user",
+        "state": {}
+      },
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    }
+  ],
+  "creation_timestamp": 0.0
+}

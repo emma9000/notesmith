@@ -21,6 +21,7 @@ from notesmith.brief import (
     build_question,
     collect_source_text,
     default_undecided_to_vague,
+    length_hint,
     render_brief_text,
 )
 from notesmith.tools.fact_check import coerce_brief
@@ -167,6 +168,7 @@ class NotesmithOrchestrator(BaseAgent):
             "brief_text": render_brief_text(brief),
             "source_text": source_text,
             "voice_samples": load_voice_samples(brief["note_type"]),
+            "length_hint": length_hint(brief["note_type"]),
             "user_feedback": "",
             "critique": "",
             "pending_reply": reply,
@@ -187,6 +189,7 @@ class NotesmithOrchestrator(BaseAgent):
             "brief": brief,
             "source_text": source_text,
             "user_feedback": user_text,
+            "length_hint": length_hint(brief.get("note_type", "")),
             "critique": "\n".join(previous.get("unresolved_issues", [])),
             "pending_reply": "",
         })

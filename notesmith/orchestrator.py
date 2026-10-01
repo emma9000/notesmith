@@ -1,0 +1,167 @@
+"""Explicit orchestration in plain Python.
+
+The control flow (ask or proceed, search or not, new note or revision) is
+decided by code, not by a model. Models only do the language work inside the
+sub-agents.
+"""
+from __future__ import annotations
+
+from typing import Any, AsyncGenerator
+
+from google.adk.agents import BaseAgent
+from google.adk.agents.invocation_context import InvocationContext
+from google.adk.events import Event, EventActions
+from google.genai import types
+
+from notesmith.assemble import AI_DISCLOSURE, assemble_note, render_final_text
+from notesmith.brief import (
+    # important: the order of these imports matters, because some functions depend on others.
+    apply_research,
+    assess_brief,
+    build_brief,
+    build_question,
+    collect_source_text,
+    default_undecided_to_vague,
+    render_brief_text,
+)
+from notesmith.tools.fact_check import coerce_brief
+from notesmith.tools.review import build_final_output, coerce_note, run_checks
+from notesmith.voice import load_voice_samples
+
+
+def latest_user_text(events: list[Any]) -> str:
+    # Return the text of the most recent user message, or "" if none.
+    for event in reversed(events):
+        if getattr(event, "author", None) != "user":
+            continue
+        parts = getattr(getattr(event, "content", None), "parts", None) or []
+        text = "".join(p.text for p in parts if getattr(p, "text", None))
+        if text:
+            return text
+    return ""
+
+
+def _state_event(author: str, delta: dict[str, Any]) -> Event:
+    return Event(author=author, actions=EventActions(state_delta=delta))
+
+
+def _message_event(author: str, text: str) -> Event:
+    return Event(
+        author=author,
+        content=types.Content(role="model", parts=[types.Part(text=text)]),
+    )
+
+
+class AssemblerAgent(BaseAgent):
+    """Combines the parallel drafts into one note. No model call."""
+
+    async def _run_async_impl(
+        self, ctx: InvocationContext
+    ) -> AsyncGenerator[Event, None]:
+        state = ctx.session.state
+        meta = coerce_brief(state.get("meta_draft"))
+        note, cover_text = assemble_note(state.get("copy_draft", ""), meta)
+        yield _state_event(self.name, {"note": note, "cover_text": cover_text})
+
+
+class FinalizerAgent(BaseAgent):
+    """Runs the checks one last time and builds the message for Emma."""
+
+    async def _run_async_impl(
+        self, ctx: InvocationContext
+    ) -> AsyncGenerator[Event, None]:
+        # If the note passes, we approve and escalate. If it fails, we reject and
+        # let the user revise. In either case, we build the final message for Emma.
+        state = ctx.session.state
+        note = coerce_note(state.get("note"))
+        brief = coerce_brief(state.get("brief"))
+        report = run_checks(note, brief)
+        output = build_final_output(note, report, exhausted=not report["passed"])
+        final = {
+            **output,
+            "cover_text": str(state.get("cover_text") or ""),
+            "ai_disclosure_note": AI_DISCLOSURE,
+        }
+        yield _state_event(self.name, {"final_note": final, "check_report": report})
+        yield _message_event(self.name, render_final_text(final))
+
+
+class NotesmithOrchestrator(BaseAgent):
+    """Root agent. Sub-agents are looked up by name."""
+
+    async def _call(
+        self, name: str, ctx: InvocationContext
+    ) -> AsyncGenerator[Event, None]:
+        # Look up a sub-agent by name and run it, yielding its events.
+        agent = self.find_sub_agent(name)
+        if agent is None:
+            raise ValueError(f"Sub-agent {name} not found")
+        async for event in agent.run_async(ctx):
+            yield event
+
+    async def _run_async_impl(
+        self, ctx: InvocationContext
+    ) -> AsyncGenerator[Event, None]:
+        state = ctx.session.state
+        events = ctx.session.events
+        user_text = latest_user_text(events)
+        source_text = collect_source_text(events)
+
+        if state.get("final_note"):
+            async for event in self._revise(ctx, user_text, source_text):
+                yield event
+            return
+
+        async for event in self._call("IntakeAgent", ctx):
+            yield event
+        intake = coerce_brief(state.get("intake"))
+        brief = build_brief(intake, source_text)
+        assessment = assess_brief(brief, bool(state.get("asked_optional")))
+
+        if not assessment["ready"]:
+            asked = bool(state.get("asked_optional")) or assessment["ask_optional"]
+            yield _state_event(self.name, {"brief": brief, "asked_optional": asked})
+            yield _message_event(self.name, build_question(assessment))
+            return
+
+        brief = default_undecided_to_vague(brief)
+        requested = [n for n, f in brief["fields"].items() if f["status"] == "search_requested"]
+        if requested:
+            yield _state_event(self.name, {
+                "brief_text": render_brief_text(brief),
+                "research_request": "、".join(requested),
+            })
+            async for event in self._call("ResearchAgent", ctx):
+                yield event
+            research = coerce_brief(state.get("research"))
+            brief = apply_research(brief, {str(k): str(v) for k, v in research.items()})
+
+        yield _state_event(self.name, {
+            "brief": brief,
+            "brief_text": render_brief_text(brief),
+            "source_text": source_text,
+            "voice_samples": load_voice_samples(brief["note_type"]),
+            "user_feedback": "",
+            "critique": "",
+        })
+        for name in ("StrategistAgent", "Writers", "Assembler", "ReviewLoop", "Finalizer"):
+            async for event in self._call(name, ctx):
+                yield event
+
+    async def _revise(
+        self, ctx: InvocationContext, user_text: str, source_text: str
+    ) -> AsyncGenerator[Event, None]:
+        """A note already exists: apply Emma's feedback, then review again."""
+        state = ctx.session.state
+        brief = coerce_brief(state.get("brief"))
+        brief["source_text"] = source_text
+        previous = state.get("final_note") or {}
+        yield _state_event(self.name, {
+            "brief": brief,
+            "source_text": source_text,
+            "user_feedback": user_text,
+            "critique": "\n".join(previous.get("unresolved_issues", [])),
+        })
+        for name in ("RevisionReviserAgent", "ReviewLoop", "Finalizer"):
+            async for event in self._call(name, ctx):
+                yield event

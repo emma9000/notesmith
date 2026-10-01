@@ -1,0 +1,13 @@
+{
+  "version": "0.1",
+  "number_check": {
+    "currency_prefixes": ["NZ$", "NZD", "$", "¥", "￥"],
+    "unit_markers": ["刀", "🔪", "元", "块", "%", "公里", "km", "米", "分钟", "小时", "天", "晚", "岁", "kg", "公斤", "斤", "人", "min"],
+    "min_bare_digits": 3,
+    "note": "A number in the note is checked when it has a currency prefix, a unit marker, a decimal point, or at least min_bare_digits digits. Bare small integers such as list numbers and 'Day 2' are ignored."
+  },
+  "name_check": {
+    "ignore_words": ["Tips", "Tip", "Day", "NZD", "NZ", "AI", "PS", "OK", "DIY", "VIP", "Vlog"],
+    "note": "Only Latin-script proper nouns are checked. Chinese names are left to the critic agent."
+  }
+}

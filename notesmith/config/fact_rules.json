@@ -1,13 +1,71 @@
 {
-  "version": "0.1",
+  "version": "0.2",
   "number_check": {
-    "currency_prefixes": ["NZ$", "NZD", "$", "¥", "￥"],
-    "unit_markers": ["刀", "🔪", "元", "块", "%", "公里", "km", "米", "分钟", "小时", "天", "晚", "岁", "kg", "公斤", "斤", "人", "min"],
+    "currency_prefixes": [
+      "NZ$",
+      "NZD",
+      "$",
+      "¥",
+      "￥"
+    ],
+    "unit_markers": [
+      "刀",
+      "🔪",
+      "元",
+      "块",
+      "%",
+      "公里",
+      "km",
+      "米",
+      "分钟",
+      "小时",
+      "天",
+      "晚",
+      "岁",
+      "kg",
+      "公斤",
+      "斤",
+      "人",
+      "min"
+    ],
     "min_bare_digits": 3,
     "note": "A number in the note is checked when it has a currency prefix, a unit marker, a decimal point, or at least min_bare_digits digits. Bare small integers such as list numbers and 'Day 2' are ignored."
   },
   "name_check": {
-    "ignore_words": ["Tips", "Tip", "Day", "NZD", "NZ", "AI", "PS", "OK", "DIY", "VIP", "Vlog"],
+    "ignore_words": [
+      "Tips",
+      "Tip",
+      "Day",
+      "NZD",
+      "NZ",
+      "AI",
+      "PS",
+      "OK",
+      "DIY",
+      "VIP",
+      "Vlog"
+    ],
     "note": "Only Latin-script proper nouns are checked. Chinese names are left to the critic agent."
+  },
+  "time_check": {
+    "words": [
+      "前几天",
+      "前两天",
+      "前阵子",
+      "前段时间",
+      "昨天",
+      "昨晚",
+      "前天",
+      "上周",
+      "上上周",
+      "上个星期",
+      "上星期",
+      "上个月",
+      "这几天",
+      "这两天",
+      "去年",
+      "前年"
+    ],
+    "note": "Relative time expressions the model tends to invent. If one appears in the note it must also appear in the user's material."
   }
 }

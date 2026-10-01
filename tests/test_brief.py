@@ -22,6 +22,7 @@ def f(name, value="", status="provided"):
 
 
 FULL_REQUIRED = [f("店名", "A"), f("地点", "B"), f("菜品或体验", "C")]
+EXPERIENCE_REQUIRED = [f("主题", "实习"), f("亲身经历要点", "远程")]
 
 
 def test_build_brief_lists_every_field_of_the_type():
@@ -52,7 +53,8 @@ def test_missing_required_blocks_and_is_named_in_the_question():
     assert assessment["ready"] is False
     assert assessment["missing_required"] == ["地点", "菜品或体验"]
     question = build_question(assessment)
-    assert "地点、菜品或体验" in question and "你没有提到" in question
+    assert "必须有的" in question and "地点、菜品或体验" in question
+    assert "· 地点:城市或区域" in question  # every field comes with a hint
 
 
 def test_undecided_optional_is_asked_once_only():
@@ -103,7 +105,8 @@ def test_collect_source_text_keeps_only_user_messages():
 
 def test_describe_note_types_lists_required_and_optional():
     text = describe_note_types()
-    assert "探店:必填 店名、地点、菜品或体验" in text
+    assert "探店:必填 店名(店的名字,英文名按原样)、地点(城市或区域)" in text
+    assert "经验:必填 主题" in text
 
 
 def test_voice_samples_prefer_same_type_and_fall_back(tmp_path):
@@ -121,3 +124,22 @@ def test_voice_samples_are_capped_and_empty_folder_is_handled(tmp_path):
     (tmp_path / "探店__long.md").write_text("字" * 500, encoding="utf-8")
     assert load_voice_samples("探店", tmp_path, max_chars=100).count("字") == 100
     assert load_voice_samples("探店", tmp_path / "nope") == EMPTY_TEXT
+
+
+def test_optional_question_gives_examples_and_an_easy_way_out():
+    brief = build_brief(intake(EXPERIENCE_REQUIRED, note_type="经验"), "")
+    brief["fields"]["数据"]["status"] = "missing"
+    brief["fields"]["时间线"]["status"] = "missing"
+    assessment = assess_brief(brief, asked_optional=False)
+    question = build_question(assessment)
+    assert "你没提" in question
+    assert "投了多少份简历" in question  # concrete example for 数据
+    for phrase in ("帮我查", "模糊带过", "不写", "你看着办"):
+        assert phrase in question
+
+
+def test_follow_up_question_uses_a_different_intro():
+    brief = build_brief(intake(EXPERIENCE_REQUIRED, note_type="经验"), "")
+    brief["fields"]["数据"]["status"] = "missing"
+    assessment = {**assess_brief(brief, asked_optional=True), "ask_optional": True, "again": True}
+    assert "还剩下面这几项" in build_question(assessment)

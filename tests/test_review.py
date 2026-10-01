@@ -9,7 +9,6 @@ from notesmith.tools.review import (
     run_checks,
 )
 
-# tests for review.py are mostly integration tests that exercise both format and fact checks together.
 BRIEF = {
     "source_text": "Secret Spot Hot Tubs 每人 45刀,森林私汤",
     "fields": {},
@@ -99,3 +98,10 @@ def test_final_output_reports_unresolved_issues_only_when_failing():
     assert out["note"] is note
     ok = build_final_output(coerce_note(GOOD), run_checks(coerce_note(GOOD), BRIEF), False)
     assert ok["unresolved_issues"] == []
+
+
+def test_warnings_are_grouped_by_category_with_a_label():
+    note = coerce_note({"title": "标题", "body": "我负责DEFI模块,这是最好的经历", "hashtags": []})
+    message = build_user_message(run_checks(note, BRIEF), exhausted=False)
+    assert "- 加密货币或金融相关" in message and "「DEFI」" in message
+    assert "- 绝对化用语:「最好」" in message

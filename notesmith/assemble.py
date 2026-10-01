@@ -34,20 +34,24 @@ def assemble_note(copy_draft: str, meta: dict[str, Any]) -> tuple[dict[str, Any]
 
 
 def render_final_text(final: dict[str, Any]) -> str:
-    """The message Emma sees: the note, then what still needs attention."""
+    """The message Emma sees: the note, then what still needs attention.
+
+    Sections are separated by blank lines so markdown viewers do not merge them.
+    """
     note = final["note"]
     tags = " ".join(f"#{t}" for t in note["hashtags"])
-    lines = [
+    sections: list[str] = []
+    if final.get("reply_to_user"):
+        sections.append(f"【回复你的问题】{final['reply_to_user']}")
+    sections += [
         f"【标题】{note['title']}",
-        "",
-        "【正文】",
-        note["body"],
-        "",
+        f"【正文】\n\n{note['body']}",
         f"【话题标签】{tags}",
         f"【封面文案】{final.get('cover_text', '')}",
         f"【AI 披露建议】{final.get('ai_disclosure_note', AI_DISCLOSURE)}",
-        "",
         "---",
-        final["message"],
+        final["message"].replace("\n", "\n\n"),
     ]
-    return "\n".join(lines)
+    for notice in final.get("notices", []):
+        sections.append(f"提示:{notice}")
+    return "\n\n".join(sections)

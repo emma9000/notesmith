@@ -18,6 +18,13 @@ class IntakeResult(BaseModel):
     note_type: str
     topic: str
     fields: list[IntakeField]
+    reply_to_user: str = Field(
+        default="",
+        description=(
+            "Short Chinese answer if the user's latest message asks the assistant a "
+            "question or makes a side request. Empty string otherwise."
+        ),
+    )
 
 
 class MetaDraft(BaseModel):

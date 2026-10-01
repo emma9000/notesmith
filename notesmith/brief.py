@@ -18,26 +18,31 @@ NOTE_TYPES_PATH = Path(__file__).resolve().parent / "config" / "note_types.json"
 DEFAULT_NOTE_TYPE = "经验"
 
 
-def load_note_types(path: Path | str | None = None) -> dict[str, dict[str, list[str]]]:
+def load_note_types(path: Path | str | None = None) -> dict[str, dict[str, Any]]:
     with open(Path(path) if path else NOTE_TYPES_PATH, encoding="utf-8") as f:
         return json.load(f)["note_types"]
 
 
-def describe_note_types(note_types: dict[str, dict[str, list[str]]] | None = None) -> str:
-    """Human-readable table for the intake prompt."""
+def _with_hint(name: str, spec: dict[str, Any]) -> str:
+    hint = spec.get("hints", {}).get(name)
+    return f"{name}({hint})" if hint else name
+
+
+def describe_note_types(note_types: dict[str, dict[str, Any]] | None = None) -> str:
+    """Human-readable table for the intake prompt, with a hint for every field."""
     note_types = note_types or load_note_types()
     lines = []
     for name, spec in note_types.items():
-        lines.append(
-            f"- {name}:必填 {'、'.join(spec['required'])};可选 {'、'.join(spec['optional'])}"
-        )
+        required = "、".join(_with_hint(n, spec) for n in spec["required"])
+        optional = "、".join(_with_hint(n, spec) for n in spec["optional"])
+        lines.append(f"- {name}:必填 {required};可选 {optional}")
     return "\n".join(lines)
 
 
 def build_brief(
     intake: dict[str, Any],
     source_text: str,
-    note_types: dict[str, dict[str, list[str]]] | None = None,
+    note_types: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Normalise the intake output into a brief with every field of the note type present."""
     note_types = note_types or load_note_types()
@@ -78,6 +83,7 @@ def assess_brief(brief: dict[str, Any], asked_optional: bool) -> dict[str, Any]:
     undecided_optional = [n for n in spec["optional"] if fields[n]["status"] == "missing"]
     ask_optional = bool(undecided_optional) and not asked_optional
     return {
+        "note_type": brief["note_type"],
         "ready": not missing_required and not ask_optional,
         "missing_required": missing_required,
         "undecided_optional": undecided_optional,
@@ -93,22 +99,43 @@ def default_undecided_to_vague(brief: dict[str, Any]) -> dict[str, Any]:
 
 
 def build_question(assessment: dict[str, Any]) -> str:
-    """Message asking Emma for what is missing. Generated in code, not by the model."""
+    """Message asking Emma for what is missing. Generated in code, not by the model.
+
+    Every field comes with a short hint, so it is clear what kind of answer helps.
+    Set assessment["again"] to True when this is a follow-up after a clarification.
+    """
+    hints = load_note_types().get(assessment.get("note_type", ""), {}).get("hints", {})
+
+    def bullets(names: list[str]) -> str:
+        return "\n".join(
+            f"· {n}:{hints[n]}" if n in hints else f"· {n}" for n in names
+        )
+
     parts: list[str] = []
     if assessment["missing_required"]:
+        names = assessment["missing_required"]
         parts.append(
-            "这几项是写这篇笔记必须有的,请补充:"
-            + "、".join(assessment["missing_required"])
-            + "。"
+            "这几项是写这篇笔记必须有的,补上我才能往下写:"
+            + "、".join(names)
+            + "\n"
+            + bullets(names)
         )
     if assessment["ask_optional"]:
-        names = "、".join(assessment["undecided_optional"])
-        parts.append(
-            f"另外你没有提到:{names}。每一项你可以回复:补充具体内容、"
-            "「帮我检索公开信息」、「模糊带过」或「不写」。"
-            "直接回复「你看着办」,我会全部模糊带过。"
+        names = assessment["undecided_optional"]
+        intro = (
+            "还剩下面这几项,不补也能写:"
+            if assessment.get("again")
+            else "素材我先看完了,写之前还想跟你确认几项。下面这些你没提,不补也能写:"
         )
-    return "\n".join(parts)
+        parts.append(
+            intro
+            + "\n"
+            + bullets(names)
+            + "\n你可以直接补充内容;想让我去查公开信息就回「帮我查」;"
+            "只想大概带过就回「模糊带过」;不想写就回「不写」。"
+            "都不想管的话回「你看着办」,我按模糊带过处理。"
+        )
+    return "\n\n".join(parts)
 
 
 def apply_research(brief: dict[str, Any], research: dict[str, str]) -> dict[str, Any]:

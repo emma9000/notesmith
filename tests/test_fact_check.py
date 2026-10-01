@@ -4,7 +4,6 @@ from notesmith.tools.fact_check import (
     extract_latin_names,
     extract_numbers,
 )
-# from notesmith.tools.format_check import format_check
 
 SOURCE = (
     "Secret Spot Hot Tubs Rotorua 森林私汤,两人木桶 45🔪/人,啤酒13🔪。"
@@ -142,3 +141,15 @@ def test_extract_helpers():
     assert extract_latin_names("在 Cambridge Farmers’ Market 买蜂蜜") == [
         "Cambridge Farmers’ Market"
     ]
+
+
+def test_invented_relative_time_is_flagged():
+    brief = {"source_text": "最后他们给我寄了文化衫和巧克力", "fields": {}}
+    result = check_facts("标题", "前几天我收到了他们寄来的文化衫", brief)
+    assert [v["rule"] for v in result["violations"]] == ["unsupported_time"]
+    assert "前几天" in result["violations"][0]["message"]
+
+
+def test_relative_time_is_fine_when_the_material_says_it():
+    brief = {"source_text": "前几天收到了文化衫", "fields": {}}
+    assert check_facts("标题", "前几天我收到了文化衫", brief)["passed"] is True

@@ -10,6 +10,8 @@ Rules:
 - A number right after "第" (as in "第3天") is an ordinal and is ignored.
 - Latin-script proper nouns (for example "Cabbage Tree Cafe") must appear in the
   allowed text. Chinese names are not checked here.
+- Relative time words that models like to invent ("前几天", "上周") must also appear
+  in the allowed text. The word list lives in fact_rules.json (time_check).
 
 Brief shape (stored in state["brief"]):
     {
@@ -223,6 +225,14 @@ def check_facts(
                 "rule": "unsupported_name",
                 "text": name,
                 "message": f"名称「{name}」在你提供的素材里找不到,请确认或删除",
+            })
+
+    for word in rules.get("time_check", {}).get("words", []):
+        if word in note_text and word not in allowed_text:
+            violations.append({
+                "rule": "unsupported_time",
+                "text": word,
+                "message": f"时间表述「{word}」在你提供的素材里找不到,请确认或删除",
             })
 
     return {

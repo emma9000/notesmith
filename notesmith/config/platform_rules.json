@@ -1,5 +1,5 @@
 {
-  "version": "0.1",
+  "version": "0.2",
   "title": {
     "max_chars": 20,
     "source": "Verified by Emma in the app, 2026-10-01"
@@ -14,25 +14,85 @@
     "source": "No count limit (Emma). Tags still count toward the total length."
   },
   "soft_word_lists": {
-    "source": "Third-party lists (2025-11), not official platform rules. Warnings only, never blocking. Seed lists, tune against real notes.",
+    "source": "Third-party lists (2025-11), not official platform rules. The crypto_finance list is a maintainer-chosen seed list (2026-10-01): mainland China treats virtual-currency business as illegal financial activity (2021 notice), and Xiaohongshu's finance ecosystem convention (2026-09) bans illegal financial activity, but no official Xiaohongshu text found that names blockchain or crypto. Warnings only, never blocking. Tune against real notes.",
     "absolute": {
-      "literals": ["第一", "唯一", "100%", "保证", "绝对", "顶级", "万能"],
-      "patterns": ["最(好|佳|强|优|低|高|大|便宜|划算|值得|美|棒)"]
+      "literals": [
+        "第一",
+        "唯一",
+        "100%",
+        "保证",
+        "绝对",
+        "顶级",
+        "万能"
+      ],
+      "patterns": [
+        "最(好|佳|强|优|低|高|大|便宜|划算|值得|美|棒)"
+      ]
     },
     "off_platform": {
-      "literals": ["微信", "私聊", "加v", "加V", "vx", "VX", "链接", "二维码"],
+      "literals": [
+        "微信",
+        "私聊",
+        "加v",
+        "加V",
+        "vx",
+        "VX",
+        "链接",
+        "二维码"
+      ],
       "patterns": []
     },
     "engagement": {
-      "literals": ["关注必回", "扣1", "求关注"],
-      "patterns": ["评论区[^。!！\\n]{0,6}(告诉我|留言|扣)"]
+      "literals": [
+        "关注必回",
+        "扣1",
+        "求关注"
+      ],
+      "patterns": [
+        "评论区[^。!！\\n]{0,6}(告诉我|留言|扣)"
+      ]
     },
     "medical": {
-      "literals": ["治疗", "疗效", "根治", "治愈", "减肥", "美白"],
+      "literals": [
+        "治疗",
+        "疗效",
+        "根治",
+        "治愈",
+        "减肥",
+        "美白"
+      ],
       "patterns": []
     },
     "false_ad": {
-      "literals": ["立竿见影", "神器", "奇迹"],
+      "literals": [
+        "立竿见影",
+        "神器",
+        "奇迹"
+      ],
+      "patterns": []
+    },
+    "crypto_finance": {
+      "literals": [
+        "虚拟货币",
+        "数字货币",
+        "加密货币",
+        "比特币",
+        "以太坊",
+        "炒币",
+        "币圈",
+        "挖矿",
+        "代币",
+        "空投",
+        "区块链金融",
+        "去中心化金融",
+        "DeFi",
+        "DEFI",
+        "Defi",
+        "defi",
+        "稳赚",
+        "保本",
+        "高收益"
+      ],
       "patterns": []
     }
   }

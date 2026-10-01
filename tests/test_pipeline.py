@@ -120,7 +120,7 @@ def test_prompts_get_state_injected_before_each_call():
 def test_undecided_optional_fields_are_asked_once_then_default_to_vague():
     handler = make_handler(intake=intake_result(optional_status="missing"))
     events, state, log = run(handler, [SOURCE_MSG, "你看着办"])
-    assert "你没有提到" in "\n".join(texts(events[0]))
+    assert "你没提" in "\n".join(texts(events[0]))
     assert "StrategistAgent" not in [n for n, _ in log][:1]
     assert state["asked_optional"] is True
     assert state["brief"]["fields"]["营业时间"]["status"] == "vague"
@@ -224,3 +224,44 @@ def test_revision_turn_applies_feedback_without_repeating_intake():
     assert state["final_note"]["note"]["title"] == "更口语的标题"
     assert "再口语一点" in dict(log)["RevisionReviserAgent"]
     assert "【标题】更口语的标题" in texts(events[1])[-1]
+
+
+def test_user_question_is_answered_and_open_fields_are_asked_again():
+    first = intake_result(optional_status="missing")
+    second = intake_result(optional_status="missing", reply_to_user="营业时间就是几点开到几点。")
+    third = intake_result()
+    handler = make_handler(intake=[first, second, third])
+    events, state, log = run(handler, [SOURCE_MSG, "营业时间你想要什么信息?", "你看着办"])
+    answer = "\n".join(texts(events[1]))
+    assert "营业时间就是几点开到几点。" in answer and "还剩下面这几项" in answer
+    assert names(log).count("StrategistAgent") == 1  # only after the third message
+    assert state["clarify_rounds"] == 1
+    assert "final_note" in state  # the third message went through
+    assert "【回复你的问题】" not in texts(events[2])[-1]
+
+
+def test_answering_stops_after_two_rounds_and_reply_reaches_the_final_message():
+    always = intake_result(optional_status="missing", reply_to_user="数据指的是时长、次数这类数字。")
+    events, state, _ = run(make_handler(intake=always), [SOURCE_MSG, "什么数据?", "还是不懂", "好吧"])
+    assert state["clarify_rounds"] == 2
+    assert "final_note" in state
+    assert "【回复你的问题】数据指的是时长、次数这类数字。" in texts(events[2])[-1]
+    assert state["pending_reply"] == ""
+
+
+def test_side_request_is_answered_in_the_final_message_and_not_repeated_on_revision():
+    handler = make_handler(intake=intake_result(reply_to_user="合规这块我只能给敏感词提示。"))
+    events, state, _ = run(handler, [SOURCE_MSG, "再口语一点"])
+    assert "【回复你的问题】合规这块我只能给敏感词提示。" in texts(events[0])[-1]
+    assert "【回复你的问题】" not in texts(events[1])[-1]
+
+
+def test_missing_style_samples_are_reported(monkeypatch):
+    from notesmith.voice import EMPTY_TEXT
+
+    monkeypatch.setattr("notesmith.orchestrator.load_voice_samples", lambda note_type: EMPTY_TEXT)
+    events, _, _ = run(make_handler(intake=intake_result()), [SOURCE_MSG])
+    assert "没有找到风格样本" in texts(events[0])[-1]
+    monkeypatch.setattr("notesmith.orchestrator.load_voice_samples", lambda note_type: "--- 样本 ---")
+    events, _, _ = run(make_handler(intake=intake_result()), [SOURCE_MSG])
+    assert "没有找到风格样本" not in texts(events[0])[-1]

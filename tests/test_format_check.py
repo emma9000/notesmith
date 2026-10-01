@@ -12,14 +12,12 @@ def rule_names(result):
 
 
 def test_title_at_limit_passes():
-    # 20 characters is the default limit
     result = format_check("一" * 20, "正文", [])
     assert result["passed"] is True
     assert result["metrics"]["title_chars"] == 20
 
 
 def test_title_over_limit_reports_exact_overage():
-    # 23 characters is over the default limit of 20
     result = format_check("一" * 23, "正文", [])
     assert result["passed"] is False
     assert rule_names(result) == ["title_too_long"]
@@ -32,7 +30,6 @@ def test_emoji_variation_selector_is_not_counted():
 
 
 def test_hashtags_count_toward_total_length():
-    # 20 characters is the default limit for the title
     tags = ["咖啡", "新西兰"]  # renders to "#咖啡 #新西兰" = 3 + 1 + 4 = 8 chars
     assert count_chars(render_hashtags(tags)) == 8
     # body 995 + 8 = 1003, over by 3
@@ -49,7 +46,6 @@ def test_total_exactly_at_limit_passes():
 
 
 def test_no_hashtag_count_limit():
-    # There is no limit on the number of hashtags by default, so 40 should pass
     tags = [f"t{i}" for i in range(40)]
     result = format_check("标题", "正文", tags)
     assert result["passed"] is True
@@ -104,3 +100,11 @@ def test_rules_are_config_driven():
     result = check_note("一二三四五六", "正文", [], rules=rules)
     assert rule_names(result) == ["title_too_long"]
     assert result["violations"][0]["over_by"] == 1
+
+
+def test_crypto_finance_words_warn_but_plain_blockchain_does_not():
+    flagged = format_check("标题", "我负责DEFI模块,做区块链金融方向", [])
+    assert flagged["passed"] is True
+    assert {w["category"] for w in flagged["warnings"]} == {"crypto_finance"}
+    assert {w["match"] for w in flagged["warnings"]} == {"DEFI", "区块链金融"}
+    assert format_check("标题", "公司做区块链教育,我写智能合约", [])["warnings"] == []

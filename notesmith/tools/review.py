@@ -20,6 +20,15 @@ from notesmith.tools.format_check import check_note
 
 RERUN_PHRASE = "再跑一轮"
 
+WARNING_LABELS = {
+    "absolute": "绝对化用语",
+    "off_platform": "站外引流",
+    "engagement": "诱导互动",
+    "medical": "医疗功效",
+    "false_ad": "夸大宣传",
+    "crypto_finance": "加密货币或金融相关(平台对非法金融活动审核严,求职经历类内容建议换成中性说法)",
+}
+
 
 def coerce_note(value: Any) -> dict[str, Any]:
     """Accept a dict or a JSON string (optionally fenced). Hashtags may be a string."""
@@ -86,10 +95,13 @@ def build_user_message(report: dict[str, Any], exhausted: bool) -> str:
         parts += [f"- {item['message']}" for item in report["needs_verification"]]
 
     if report["warnings"]:
-        words = sorted({f"「{w['match']}」" for w in report["warnings"]})
-        parts.append(
-            "平台敏感词提示(仅供参考,不影响通过):" + "、".join(words)
-        )
+        by_category: dict[str, set[str]] = {}
+        for w in report["warnings"]:
+            by_category.setdefault(w.get("category", ""), set()).add(w["match"])
+        parts.append("平台敏感词提示(仅供参考,不影响通过):")
+        for category, words in by_category.items():
+            label = WARNING_LABELS.get(category, category or "其他")
+            parts.append(f"- {label}:" + "、".join(f"「{w}」" for w in sorted(words)))
     return "\n".join(parts)
 
 

@@ -15,7 +15,6 @@ from google.genai import types
 
 from notesmith.assemble import AI_DISCLOSURE, assemble_note, render_final_text
 from notesmith.brief import (
-    # important: the order of these imports matters, because some functions depend on others.
     apply_research,
     assess_brief,
     build_brief,
@@ -26,11 +25,12 @@ from notesmith.brief import (
 )
 from notesmith.tools.fact_check import coerce_brief
 from notesmith.tools.review import build_final_output, coerce_note, run_checks
-from notesmith.voice import load_voice_samples
+from notesmith.voice import EMPTY_TEXT, load_voice_samples
+
+MAX_CLARIFY_ROUNDS = 2  # how many times we answer Emma's own questions before moving on
 
 
 def latest_user_text(events: list[Any]) -> str:
-    # Return the text of the most recent user message, or "" if none.
     for event in reversed(events):
         if getattr(event, "author", None) != "user":
             continue
@@ -70,19 +70,28 @@ class FinalizerAgent(BaseAgent):
     async def _run_async_impl(
         self, ctx: InvocationContext
     ) -> AsyncGenerator[Event, None]:
-        # If the note passes, we approve and escalate. If it fails, we reject and
-        # let the user revise. In either case, we build the final message for Emma.
         state = ctx.session.state
         note = coerce_note(state.get("note"))
         brief = coerce_brief(state.get("brief"))
         report = run_checks(note, brief)
         output = build_final_output(note, report, exhausted=not report["passed"])
+        notices: list[str] = []
+        if state.get("voice_samples") == EMPTY_TEXT:
+            notices.append(
+                "没有找到风格样本(notesmith/config/voice_samples/),"
+                "这篇没有参考你以前的写法。"
+            )
         final = {
             **output,
             "cover_text": str(state.get("cover_text") or ""),
             "ai_disclosure_note": AI_DISCLOSURE,
+            "reply_to_user": str(state.get("pending_reply") or ""),
+            "notices": notices,
         }
-        yield _state_event(self.name, {"final_note": final, "check_report": report})
+        yield _state_event(
+            self.name,
+            {"final_note": final, "check_report": report, "pending_reply": ""},
+        )
         yield _message_event(self.name, render_final_text(final))
 
 
@@ -92,7 +101,6 @@ class NotesmithOrchestrator(BaseAgent):
     async def _call(
         self, name: str, ctx: InvocationContext
     ) -> AsyncGenerator[Event, None]:
-        # Look up a sub-agent by name and run it, yielding its events.
         agent = self.find_sub_agent(name)
         if agent is None:
             raise ValueError(f"Sub-agent {name} not found")
@@ -115,13 +123,31 @@ class NotesmithOrchestrator(BaseAgent):
         async for event in self._call("IntakeAgent", ctx):
             yield event
         intake = coerce_brief(state.get("intake"))
+        reply = str(intake.get("reply_to_user") or "").strip()
+        rounds = int(state.get("clarify_rounds") or 0)
         brief = build_brief(intake, source_text)
         assessment = assess_brief(brief, bool(state.get("asked_optional")))
 
+        # Emma asked us something (for example "which data do you want?"). Answer
+        # it and ask again about what is still open, instead of silently moving on.
+        if (
+            reply
+            and rounds < MAX_CLARIFY_ROUNDS
+            and assessment["ready"]
+            and assessment["undecided_optional"]
+        ):
+            assessment = {**assessment, "ready": False, "ask_optional": True, "again": True}
+
         if not assessment["ready"]:
             asked = bool(state.get("asked_optional")) or assessment["ask_optional"]
-            yield _state_event(self.name, {"brief": brief, "asked_optional": asked})
-            yield _message_event(self.name, build_question(assessment))
+            delta: dict[str, Any] = {"brief": brief, "asked_optional": asked}
+            if reply:
+                delta["clarify_rounds"] = rounds + 1
+            yield _state_event(self.name, delta)
+            question = build_question(assessment)
+            yield _message_event(
+                self.name, f"{reply}\n\n{question}" if reply else question
+            )
             return
 
         brief = default_undecided_to_vague(brief)
@@ -143,6 +169,7 @@ class NotesmithOrchestrator(BaseAgent):
             "voice_samples": load_voice_samples(brief["note_type"]),
             "user_feedback": "",
             "critique": "",
+            "pending_reply": reply,
         })
         for name in ("StrategistAgent", "Writers", "Assembler", "ReviewLoop", "Finalizer"):
             async for event in self._call(name, ctx):
@@ -161,6 +188,7 @@ class NotesmithOrchestrator(BaseAgent):
             "source_text": source_text,
             "user_feedback": user_text,
             "critique": "\n".join(previous.get("unresolved_issues", [])),
+            "pending_reply": "",
         })
         for name in ("RevisionReviserAgent", "ReviewLoop", "Finalizer"):
             async for event in self._call(name, ctx):

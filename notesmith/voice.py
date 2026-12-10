@@ -1,4 +1,4 @@
-"""Load Emma's own notes as style samples.
+"""Load the user's own notes as style samples.
 
 Files live in config/voice_samples/ and are named "<note_type>__<anything>.md",
 for example "探店__rotorua.md". Samples of the same note type are preferred;

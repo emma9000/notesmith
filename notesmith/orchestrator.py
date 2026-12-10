@@ -35,7 +35,7 @@ from notesmith.tools.fact_check import coerce_brief
 from notesmith.tools.review import build_final_output, coerce_note, run_checks
 from notesmith.voice import EMPTY_TEXT, load_voice_samples
 
-MAX_CLARIFY_ROUNDS = 2  # how many times we answer Emma's own questions before moving on
+MAX_CLARIFY_ROUNDS = 2  # how many times we answer the user's own questions before moving on
 
 
 def latest_user_text(events: list[Any]) -> str:
@@ -73,7 +73,7 @@ class AssemblerAgent(BaseAgent):
 
 
 class FinalizerAgent(BaseAgent):
-    """Runs the checks one last time and builds the message for Emma."""
+    """Runs the checks one last time and builds the message for the user."""
 
     async def _run_async_impl(
         self, ctx: InvocationContext
@@ -149,7 +149,7 @@ class NotesmithOrchestrator(BaseAgent):
         brief = build_brief(intake, source_text)
         assessment = assess_brief(brief, bool(state.get("asked_optional")))
 
-        # Emma asked us something (for example "which data do you want?"). Answer
+        # The user asked us something (for example "which data do you want?"). Answer
         # it and ask again about what is still open, instead of silently moving on.
         if (
             reply
@@ -200,7 +200,7 @@ class NotesmithOrchestrator(BaseAgent):
     async def _revise(
         self, ctx: InvocationContext, user_text: str, source_text: str
     ) -> AsyncGenerator[Event, None]:
-        """A note already exists: apply Emma's feedback, then review again."""
+        """A note already exists: apply the user's feedback, then review again."""
         state = ctx.session.state
         brief = coerce_brief(state.get("brief"))
         brief["source_text"] = source_text

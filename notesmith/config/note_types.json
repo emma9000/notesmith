@@ -94,5 +94,5 @@
       ]
     }
   },
-  "target_chars_note": "Target body length per type, a guess to be tuned against Emma's real notes. Passed to the writer, reviser and critic as a range."
+  "target_chars_note": "Target body length per type, a guess to be tuned against the user's real notes. Passed to the writer, reviser and critic as a range."
 }

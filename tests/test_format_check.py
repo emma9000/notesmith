@@ -80,7 +80,7 @@ def test_absolute_phrase_is_flagged():
 
 
 def test_comment_for_link_sentence_hits_both_lists():
-    # Real sentence from one of Emma's notes
+    # Real sentence from one of the user's notes
     result = format_check("标题", "感兴趣的评论区告诉我,我把链接发给你", [])
     categories = {w["category"] for w in result["warnings"]}
     assert {"off_platform", "engagement"} <= categories

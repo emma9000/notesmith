@@ -1,11 +1,11 @@
 """Pure helpers that turn the intake result into a brief and decide what to ask.
 
 Field status values:
-    provided          Emma gave the content
+    provided          the user gave the content
     searched          filled from public information (set after the research step)
     vague             keep it approximate, no specific numbers allowed
     omitted           do not mention it
-    search_requested  Emma asked for a public-information lookup
+    search_requested  the user asked for a public-information lookup
     missing           not mentioned at all (undecided)
 """
 from __future__ import annotations
@@ -108,7 +108,7 @@ def default_undecided_to_vague(brief: dict[str, Any]) -> dict[str, Any]:
 
 
 def build_question(assessment: dict[str, Any]) -> str:
-    """Message asking Emma for what is missing. Generated in code, not by the model.
+    """Message asking the user for what is missing. Generated in code, not by the model.
 
     Every field comes with a short hint, so it is clear what kind of answer helps.
     Set assessment["again"] to True when this is a follow-up after a clarification.
@@ -177,7 +177,7 @@ def render_brief_text(brief: dict[str, Any]) -> str:
 
 
 def collect_source_text(events: list[Any]) -> str:
-    """All user messages in the session, joined. This is Emma's own material."""
+    """All user messages in the session, joined. This is the user's own material."""
     texts: list[str] = []
     for event in events:
         if getattr(event, "author", None) != "user":

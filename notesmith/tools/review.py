@@ -2,7 +2,7 @@
 
 `exit_loop` re-runs the deterministic checks in code, so the loop can only end
 early when the note really passes. If the loop runs out of rounds instead,
-`build_final_output` turns the last report into concrete instructions for Emma.
+`build_final_output` turns the last report into concrete instructions for the user.
 
 State keys used: "note" (dict or JSON string with title, body, hashtags),
 "brief" (see fact_check.py) and "check_report" (written here).
@@ -73,7 +73,7 @@ def _violation_lines(report: dict[str, Any]) -> list[str]:
 
 
 def build_user_message(report: dict[str, Any], exhausted: bool) -> str:
-    """Plain-language message for Emma. `exhausted` means the loop ran out of rounds."""
+    """Plain-language message for the user. `exhausted` means the loop ran out of rounds."""
     parts: list[str] = []
     if report["passed"]:
         parts.append("已通过格式和事实检查。")

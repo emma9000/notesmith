@@ -2,16 +2,16 @@
   "version": "0.2",
   "title": {
     "max_chars": 20,
-    "source": "Verified by Emma in the app, 2026-10-01"
+    "source": "Verified by the user in the app, 2026-10-01"
   },
   "total": {
     "max_chars": 1000,
     "includes_hashtags": true,
-    "source": "Third-party article (2024-10), not official. Hashtags counted toward the total, confirmed by Emma. Exact counting of '#' and spaces still to be verified in the app."
+    "source": "Third-party article (2024-10), not official. Hashtags counted toward the total, confirmed by the user. Exact counting of '#' and spaces still to be verified in the app."
   },
   "hashtags": {
     "max_count": null,
-    "source": "No count limit (Emma). Tags still count toward the total length."
+    "source": "No count limit (confirmed by the user). Tags still count toward the total length."
   },
   "soft_word_lists": {
     "source": "Third-party lists (2025-11), not official platform rules. The crypto_finance list is a maintainer-chosen seed list (2026-10-01): mainland China treats virtual-currency business as illegal financial activity (2021 notice), and Xiaohongshu's finance ecosystem convention (2026-09) bans illegal financial activity, but no official Xiaohongshu text found that names blockchain or crypto. Warnings only, never blocking. Tune against real notes.",

@@ -54,7 +54,7 @@ def extract_dropped(pillars: str, limit: int = 6) -> list[str]:
 
 
 def render_final_text(final: dict[str, Any]) -> str:
-    """The message Emma sees: the note, then what still needs attention.
+    """The message the user sees: the note, then what still needs attention.
 
     Sections are separated by blank lines so markdown viewers do not merge them.
     """

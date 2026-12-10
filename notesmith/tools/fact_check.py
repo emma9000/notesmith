@@ -2,7 +2,7 @@
 
 Rules:
 - Every checked number in the note must appear in the allowed text, which is
-  Emma's original material plus every brief field whose status is "provided"
+  the user's original material plus every brief field whose status is "provided"
   or "searched". Fields with status "vague" or "omitted" contribute nothing, so
   a number invented for them is flagged automatically.
 - Numbers that appear only in "searched" fields are allowed, but reported in
@@ -16,7 +16,7 @@ Rules:
 Brief shape (stored in state["brief"]):
     {
       "note_type": "探店",
-      "source_text": "Emma's raw material",
+      "source_text": "the user's raw material",
       "fields": {"价格": {"value": "45刀/人", "status": "provided"}, ...}
     }
 """
